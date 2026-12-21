@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QReamVault Browser Recovery</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    body {
+      max-width: 960px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      line-height: 1.5;
+    }
+    .grid-controls {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 0.75rem;
+      margin: 1rem 0 0.4rem;
+    }
+    .grid-controls > label {
+      min-width: 0;
+    }
+    .grid-controls input,
+    .grid-controls select {
+      width: 100%;
+      box-sizing: border-box;
+      min-width: 0;
+      padding: 0.5rem;
+      font-size: 0.95rem;
+    }
+    .grid-controls.is-custom .ratio-input {
+      background: #fff8c5;
+      border-color: #d4a72c;
+      color: #1f2328;
+    }
+    @media (prefers-color-scheme: dark) {
+      .grid-controls.is-custom .ratio-input {
+        background: rgba(212, 167, 44, 0.22);
+        border-color: #bb8009;
+        color: #f0f6fc;
+      }
+    }
+    @media (max-width: 760px) {
+      .grid-controls {
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      }
+    }
+    .preset-hint {
+      font-size: 0.82rem;
+      opacity: 0.8;
+      margin: 0 0 1rem;
+    }
+    .preset-hint.is-custom {
+      color: #9a6700;
+      opacity: 1;
+      font-weight: 500;
+    }
+    @media (prefers-color-scheme: dark) {
+      .preset-hint.is-custom {
+        color: #e3b341;
+      }
+    }
+    button {
+      padding: 0.5rem 0.9rem;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    #log {
+      background: rgba(128, 128, 128, 0.12);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      white-space: pre-wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+      max-height: 320px;
+      overflow: auto;
+    }
+    .status-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin: 0.75rem 0 1rem;
+    }
+    .chip {
+      font-family: ui-monospace, monospace;
+      font-size: 0.75rem;
+      padding: 0.2rem 0.45rem;
+      border-radius: 4px;
+      border: 1px solid rgba(128, 128, 128, 0.4);
+    }
+    .chip.ok { background: rgba(46, 160, 67, 0.2); }
+    .chip.missing { background: rgba(248, 81, 73, 0.2); }
+  </style>
+</head>
+<body>
+  <h1>QReamVault Browser Recovery</h1>
+  <p>
+    Processes QR backup sheets locally in your browser (HTTPS/localhost required for
+    <code>crypto.subtle</code> and <code>DecompressionStream</code>).
+  </p>
+
+  <label>
+    Select sheet images (in sheet order)
+    <input id="sheetInput" type="file" accept="image/*" multiple />
+  </label>
+
+  <div id="gridControls" class="grid-controls">
+    <label>
+      Paper preset
+      <select id="paperPreset">
+        <option value="A4" selected>A4</option>
+        <option value="Letter">Letter</option>
+        <option value="Custom">Custom</option>
+      </select>
+    </label>
+    <label>Rows <input id="rows" type="number" value="6" min="1" /></label>
+    <label>Cols <input id="cols" type="number" value="4" min="1" /></label>
+    <label>Top ratio <input id="topRatio" class="ratio-input" type="number" step="0.001" value="0.039" /></label>
+    <label>Bottom ratio <input id="bottomRatio" class="ratio-input" type="number" step="0.001" value="0.942" /></label>
+    <label>Left ratio <input id="leftRatio" class="ratio-input" type="number" step="0.001" value="0.041" /></label>
+    <label>Right ratio <input id="rightRatio" class="ratio-input" type="number" step="0.001" value="0.961" /></label>
+  </div>
+  <p id="presetHint" class="preset-hint">
+    Using preset ratios (no changes needed unless your sheets are cropped differently).
+  </p>
+
+  <div style="display: flex; gap: 0.75rem; align-items: center;">
+    <button id="runBtn" type="button">Decode &amp; Recover</button>
+    <a id="downloadLink" style="display: none;">Download recovered file</a>
+  </div>
+
+  <div id="chunkStatus" class="status-grid" aria-live="polite"></div>
+  <div id="log">Ready.</div>
+
+  <script>
+    window.addEventListener("error", (e) => {
+      const el = document.getElementById("log");
+      if (el) el.textContent += `\nWINDOW ERROR: ${e.message || e.filename}`;
+    });
+    window.addEventListener("unhandledrejection", (e) => {
+      const el = document.getElementById("log");
+      if (el) el.textContent += `\nPROMISE ERROR: ${e.reason?.message || e.reason}`;
+    });
+  </script>
+
+  <script type="module">
+    const ZXING_VERSION = "3.1.8";
+    const PAPER_PRESETS = {
+      A4: { topRatio: 0.039, bottomRatio: 0.942, leftRatio: 0.041, rightRatio: 0.961 },
+      Letter: { topRatio: 0.042, bottomRatio: 0.938, leftRatio: 0.038, rightRatio: 0.962 },
+    };
+
+    const gridControlsEl = document.getElementById("gridControls");
+    const presetHintEl = document.getElementById("presetHint");
+    const paperPresetEl = document.getElementById("paperPreset");
+    const topRatioEl = document.getElementById("topRatio");
+    const bottomRatioEl = document.getElementById("bottomRatio");
+    const leftRatioEl = document.getElementById("leftRatio");
+    const rightRatioEl = document.getElementById("rightRatio");
+    const ratioInputs = [topRatioEl, bottomRatioEl, leftRatioEl, rightRatioEl];
+    const logEl = document.getElementById("log");
+    const statusEl = document.getElementById("chunkStatus");
+    const downloadLink = document.getElementById("downloadLink");
+
+    function syncPresetVisualState() {
+      const isCustom = paperPresetEl.value === "Custom";
+      gridControlsEl.classList.toggle("is-custom", isCustom);
+      presetHintEl.classList.toggle("is-custom", isCustom);
+      presetHintEl.textContent = isCustom
+        ? "Custom ratios active: manually edited values override the A4/Letter presets."
+        : "Using preset ratios (no changes needed unless your sheets are cropped differently).";
+    }
+
+    paperPresetEl.addEventListener("change", () => {
+      const preset = PAPER_PRESETS[paperPresetEl.value];
+      if (preset) {
+        topRatioEl.value = preset.topRatio;
+        bottomRatioEl.value = preset.bottomRatio;
+        leftRatioEl.value = preset.leftRatio;
+        rightRatioEl.value = preset.rightRatio;
+      }
+      syncPresetVisualState();
+    });
+
+    for (const input of ratioInputs) {
+      input.addEventListener("input", () => {
+        paperPresetEl.value = "Custom";
+        syncPresetVisualState();
+      });
+    }
+
+    syncPresetVisualState();
+
+    let zxingMod = null;
+    let zxingReady = false;
+
+    function log(msg) {
+      logEl.textContent += `\n${msg}`;
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function resetLog(msg) {
+      logEl.textContent = msg;
+      statusEl.innerHTML = "";
+      downloadLink.style.display = "none";
+      if (downloadLink.dataset.url) {
+        URL.revokeObjectURL(downloadLink.dataset.url);
+        delete downloadLink.dataset.url;
+      }
+    }
+
+    async function ensureZXingReady() {
+      if (zxingReady && zxingMod) return;
+
+      const candidates = [
+        `https://cdn.jsdelivr.net/npm/zxing-wasm@${ZXING_VERSION}/+esm`,
+        `https://esm.sh/zxing-wasm@${ZXING_VERSION}/reader`,
+      ];
+
+      let lastErr = null;
+      for (const url of candidates) {
+        try {
+          zxingMod = await import(url);
+          break;
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      if (!zxingMod || typeof zxingMod.readBarcodes !== "function") {
+        throw new Error(`Failed to load zxing-wasm: ${lastErr?.message || lastErr}`);
+      }
+
+      if (typeof zxingMod.prepareZXingModule === "function") {
+        zxingMod.prepareZXingModule({
+          overrides: {
+            locateFile: (path, prefix) => {
+              if (path.endsWith(".wasm")) {
+                const kind = path.includes("full") ? "full" : "reader";
+                return `https://cdn.jsdelivr.net/npm/zxing-wasm@${ZXING_VERSION}/dist/${kind}/${path}`;
+              }
+              return prefix + path;
+            },
+          },
+          fireImmediately: true,
+        });
+      }
+      zxingReady = true;
+    }
+
+    async function decodeCell(canvas, tryHarder = true) {
+      await ensureZXingReady();
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const results = await zxingMod.readBarcodes(imageData, {
+        formats: ["QRCode"],
+        tryHarder,
+      });
+      return results[0]?.text ?? null;
+    }
+
+    function makePaddedScaledCanvas(sourceCanvas, scale = 3, padPx = 20, threshold = null) {
+      const out = document.createElement("canvas");
+      out.width = (sourceCanvas.width + padPx * 2) * scale;
+      out.height = (sourceCanvas.height + padPx * 2) * scale;
+      const ctx = out.getContext("2d", { willReadFrequently: true });
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, out.width, out.height);
+      ctx.imageSmoothingEnabled = scale > 1;
+      ctx.drawImage(
+        sourceCanvas,
+        padPx * scale,
+        padPx * scale,
+        sourceCanvas.width * scale,
+        sourceCanvas.height * scale
+      );
+
+      if (threshold !== null) {
+        const img = ctx.getImageData(0, 0, out.width, out.height);
+        const d = img.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          const v = lum < threshold ? 0 : 255;
+          d[i] = d[i + 1] = d[i + 2] = v;
+        }
+        ctx.putImageData(img, 0, 0);
+      }
+      return out;
+    }
+
+    function cellHasInk(canvas, minDarkRatio = 0.08, cutoff = 140) {
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      let dark = 0;
+      const total = data.length / 4;
+      for (let i = 0; i < data.length; i += 4) {
+        const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        if (lum < cutoff) dark++;
+      }
+      return dark / total >= minDarkRatio;
+    }
+
+    async function decodeWithFallbacks(cropCanvas) {
+      const variants = [
+        { canvas: makePaddedScaledCanvas(cropCanvas, 3, 20, null), tryHarder: false },
+        { canvas: makePaddedScaledCanvas(cropCanvas, 4, 20, 128), tryHarder: true },
+        { canvas: makePaddedScaledCanvas(cropCanvas, 2, 20, 145), tryHarder: true },
+      ];
+      for (const { canvas, tryHarder } of variants) {
+        const text = await decodeCell(canvas, tryHarder);
+        if (text) return text;
+      }
+      return null;
+    }
+
+    function base64ToBytes(b64) {
+      const clean = b64.replace(/\s+/g, "");
+      const bin = atob(clean);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    async function gunzipBytes(bytes) {
+      const ds = new DecompressionStream("gzip");
+      const writer = ds.writable.getWriter();
+      writer.write(bytes);
+      writer.close();
+      const buffer = await new Response(ds.readable).arrayBuffer();
+      return new Uint8Array(buffer);
+    }
+
+    function bytesToHex(bytes) {
+      return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    async function sha256Hex(bytes) {
+      const digest = await crypto.subtle.digest("SHA-256", bytes);
+      return bytesToHex(new Uint8Array(digest));
+    }
+
+    function renderChunkChips(chunks, expectedTotal) {
+      statusEl.innerHTML = "";
+      if (!expectedTotal) return;
+      for (let i = 1; i <= expectedTotal; i++) {
+        const chip = document.createElement("span");
+        const ok = chunks.has(i);
+        chip.className = `chip ${ok ? "ok" : "missing"}`;
+        chip.textContent = `#${String(i).padStart(3, "0")}`;
+        statusEl.appendChild(chip);
+      }
+    }
+
+    async function processSheets(files, cfg) {
+      await ensureZXingReady();
+      log(`Loaded zxing-wasm@${ZXING_VERSION}.`);
+
+      const chunks = new Map();
+      let expectedTotal = null;
+
+      for (let s = 0; s < files.length; s++) {
+        const file = files[s];
+        const bitmap = await createImageBitmap(file);
+        const sheetCanvas = document.createElement("canvas");
+        sheetCanvas.width = bitmap.width;
+        sheetCanvas.height = bitmap.height;
+        const sheetCtx = sheetCanvas.getContext("2d", { willReadFrequently: true });
+        sheetCtx.drawImage(bitmap, 0, 0);
+        bitmap.close();
+
+        const y0 = Math.floor(sheetCanvas.height * cfg.topRatio);
+        const y1 = Math.floor(sheetCanvas.height * cfg.bottomRatio);
+        const x0 = Math.floor(sheetCanvas.width * cfg.leftRatio);
+        const x1 = Math.floor(sheetCanvas.width * cfg.rightRatio);
+        const rowH = (y1 - y0) / cfg.rows;
+        const colW = (x1 - x0) / cfg.cols;
+        const captionTrim = Math.max(8, Math.round(rowH * 0.08));
+
+        let decodedOnSheet = 0;
+        for (let r = 0; r < cfg.rows; r++) {
+          for (let c = 0; c < cfg.cols; c++) {
+            const cx = Math.max(0, Math.floor(x0 + c * colW - 5));
+            const cy = Math.max(0, Math.floor(y0 + r * rowH - 5));
+            const cw = Math.min(sheetCanvas.width - cx, Math.ceil(colW + 10));
+            const ch = Math.max(1, Math.min(sheetCanvas.height - cy, Math.ceil(rowH - captionTrim + 5)));
+
+            const cell = document.createElement("canvas");
+            cell.width = cw;
+            cell.height = ch;
+            cell.getContext("2d").drawImage(sheetCanvas, cx, cy, cw, ch, 0, 0, cw, ch);
+
+            if (!cellHasInk(cell)) continue;
+
+            const text = await decodeWithFallbacks(cell);
+            if (!text || !text.includes("|")) continue;
+
+            const [header, b64] = text.split(/\|(.+)/);
+            const [idxStr, totalStr] = header.split("/");
+            const idx = Number.parseInt(idxStr, 10);
+            const total = Number.parseInt(totalStr, 10);
+            if (Number.isFinite(idx) && Number.isFinite(total)) {
+              expectedTotal = total;
+              chunks.set(idx, b64);
+              decodedOnSheet++;
+            }
+          }
+        }
+
+        sheetCanvas.width = 0;
+        sheetCanvas.height = 0;
+        log(`[${file.name}] decoded ${decodedOnSheet} chunks`);
+      }
+
+      renderChunkChips(chunks, expectedTotal);
+
+      if (!expectedTotal) {
+        throw new Error("No QR chunks decoded.");
+      }
+
+      const missing = [];
+      for (let i = 1; i <= expectedTotal; i++) {
+        if (!chunks.has(i)) missing.push(i);
+      }
+      if (missing.length) {
+        throw new Error(`Missing chunks (${missing.length}): ${missing.join(", ")}`);
+      }
+
+      const parts = [];
+      let totalLen = 0;
+      for (let i = 1; i <= expectedTotal; i++) {
+        const bytes = base64ToBytes(chunks.get(i));
+        parts.push(bytes);
+        totalLen += bytes.length;
+      }
+
+      const stream = new Uint8Array(totalLen);
+      let offset = 0;
+      for (const p of parts) {
+        stream.set(p, offset);
+        offset += p.length;
+      }
+
+      // Header: [32B SHA-256][1B Flags: 0=Raw, 1=GZip][2B LE NameLen][UTF-8 Name]
+      const expectedSha = bytesToHex(stream.slice(0, 32));
+      const flag = stream[32];
+      const view = new DataView(stream.buffer, stream.byteOffset, stream.byteLength);
+      const nameLen = view.getUint16(33, true);
+      const rawName = new TextDecoder("utf-8").decode(stream.slice(35, 35 + nameLen));
+      const fileName = rawName.split(/[\\/]/).pop() || "recovered.bin";
+      const payload = stream.slice(35 + nameLen);
+
+      let recovered;
+      if (flag === 1) {
+        recovered = await gunzipBytes(payload);
+      } else if (flag === 0) {
+        recovered = payload;
+      } else {
+        throw new Error(`Unsupported compression flag: ${flag}`);
+      }
+
+      const actualSha = await sha256Hex(recovered);
+      if (actualSha !== expectedSha) {
+        throw new Error(`SHA-256 mismatch! expected=${expectedSha} actual=${actualSha}`);
+      }
+
+      const blob = new Blob([recovered], { type: "application/octet-stream" });
+      const url = URL.createObjectURL(blob);
+      downloadLink.href = url;
+      downloadLink.download = fileName;
+      downloadLink.textContent = `Download ${fileName} (${recovered.length} bytes)`;
+      downloadLink.dataset.url = url;
+      downloadLink.style.display = "inline";
+      log(`Verified SHA-256 (${actualSha}). Ready to download ${fileName}.`);
+    }
+
+    document.getElementById("runBtn").addEventListener("click", async () => {
+      const files = Array.from(document.getElementById("sheetInput").files || []);
+      if (!files.length) {
+        resetLog("Choose at least one sheet image first.");
+        return;
+      }
+
+      const cfg = {
+        rows: Number.parseInt(document.getElementById("rows").value, 10) || 6,
+        cols: Number.parseInt(document.getElementById("cols").value, 10) || 4,
+        topRatio: Number.parseFloat(topRatioEl.value) || 0.039,
+        bottomRatio: Number.parseFloat(bottomRatioEl.value) || 0.942,
+        leftRatio: Number.parseFloat(leftRatioEl.value) || 0.041,
+        rightRatio: Number.parseFloat(rightRatioEl.value) || 0.961,
+      };
+
+      resetLog(`Processing ${files.length} sheet(s)...`);
+      try {
+        await processSheets(files, cfg);
+      } catch (err) {
+        log(`ERROR: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    });
+  </script>
+</body>
+</html>
