@@ -26,9 +26,9 @@ QReamVault is available on the Microsoft Store:
 
 * **[Download QReamVault on the Microsoft Store](https://apps.microsoft.com/store/detail/9PCVC9CS1KHX?cid=DevShareMCLPCS)**
 
-### GitHub Releases (Coming Soon)
+### GitHub Releases
 
-Standalone Windows release packages (`.exe` + bundled `.NET 8` runtime files) will also be published here on the **GitHub Releases** page in the near future.
+Standalone Windows release packages (`.exe` + bundled `.NET 8` runtime files) are a published here on the **[GitHub Releases](https://github.com/jrhilton/QReamVault/releases)** page.
 
 ---
 
@@ -39,7 +39,7 @@ While QReamVault is built for Windows (.NET 8 Windows Forms), it works well on L
 * Encoding, decoding, settings, and GZip compression all work under Wine.
 * Because Windows Forms' **Print Preview** dialog is a known weak spot in Wine, Linux users should **Encode to PNG** and preview/print the generated sheets using a native Linux image viewer.
 
-For full step-by-step setup instructions, see **[Running QReamVault on Linux (Wine)](LINUX_WINE.md)**.
+For full step-by-step setup instructions, see **[Running QReamVault on Linux (Wine)](/linux/running-qreamvault-on-linux-wine.md)**.
 
 ---
 
