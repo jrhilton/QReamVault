@@ -6,7 +6,6 @@ Designed for long-term cold storage and peace of mind in a world of digital unce
 
 ![Main menu](images/QReamVault.png)
 
----
 
 ## Features
 
@@ -18,12 +17,8 @@ Designed for long-term cold storage and peace of mind in a world of digital unce
 * **Adjustable Chunk Size:** Fine-tune data density per QR code (100, 140, 180, or 220 bytes) to balance fewer pages against easier scanning.
 * **100% Offline & Private:** Your files never leave your computer. Preferences are stored locally (`%LocalAppData%\QReamVault\settings.ini`), and no data is collected or transmitted.
 
----
-
 ## Storage Capacity & Page Estimates
-QReamVault is best suited for smaller files, eg text files, zip files etc.
-
-Assumes the default **6 × 4 grid (24 QR codes per page)**. Chunk size is measured in raw binary bytes stored per QR code (before Base64 encoding and `Index/Total|` headers).
+QReamVault is best suited for smaller files, e.g., text files, zip files, password backups, etc.
 
 > **Note:** Sizes below are based on the **compressed payload** (if GZip is enabled) plus the small binary header (~35 bytes + filename). Incompressible files like `.zip` or `.jpg` will match these numbers closely; plain text often shrinks significantly before being split into chunks.
 
@@ -34,7 +29,20 @@ Assumes the default **6 × 4 grid (24 QR codes per page)**. Chunk size is measur
 | 180 (default) | 4,320 | 4.22 KB | 6 pages | 24 pages | 60 pages | 119 pages | 243 pages |
 | 220 | 5,280 | 5.16 KB | 5 pages | 20 pages | 49 pages | 97 pages | 199 pages |
 
-The page count above can be halved by printed double sided. If you have a high quality printer and scanner you can try printing two pages side (eg 4 pages per doubled sided print).
+The page count above can be halved by printing double-sided (duplex). If you have a high quality printer and scanner you can also try printing two pages per side (eg., 4 pages per double-sided sheet) but make sure to test-scan a restored copy before relying on it for long-term storage. Although QR codes can technically hold more data the chunk size range supported by QReamVault was selected after extensive testing to ensure reliable recovery in real world situations.
+
+## Examples
+[Example 1 - test.txt](https://github.com/jrhilton/QReamVault/tree/main/examples/1)
+* 555 KB file size ASCII text document
+* 8.5 KB after GZip compression
+* 48 QR codes across 2 pages
+* 1 A4 sheet of paper using double-sided (duplex) printing
+
+[Example 2 - Business expense budget.xlsx](https://github.com/jrhilton/QReamVault/tree/main/examples/2)
+* 96 KB file size Excel .xlsx document
+* 82 KB after GZip compression
+* 456 QR codes across 19 pages
+* 10 A4 sheets of paper using double-sided (duplex) printing
 
 ## Download & Installation
 
@@ -46,9 +54,7 @@ QReamVault is available on the Microsoft Store:
 
 ### GitHub Releases
 
-Standalone Windows release packages (`.exe` + bundled `.NET 8` runtime files) are a published here on the **[GitHub Releases](https://github.com/jrhilton/QReamVault/releases)** page.
-
----
+Standalone Windows release packages (`.exe` + bundled `.NET 8` runtime files) are published here on the **[GitHub Releases](https://github.com/jrhilton/QReamVault/releases)** page.
 
 ## Running on Linux (via Wine)
 
@@ -57,16 +63,12 @@ While QReamVault is built for Windows (.NET 8 Windows Forms), it works well on L
 * Encoding, decoding, settings, and GZip compression all work under Wine.
 * Because Windows Forms' **Print Preview** dialog is a known weak spot in Wine, Linux users should **Encode to PNG** and preview/print the generated sheets using a native Linux image viewer.
 
-For full step-by-step setup instructions, see **[Running QReamVault on Linux (Wine)](/linux/running-qreamvault-on-linux-wine.md)**.
-
----
+For full step-by-step setup instructions, see **[Running QReamVault on Linux (Wine)](linux/running-qreamvault-on-linux-wine.md)**.
 
 ## Privacy
 
-QReamVault operates completely offline and does not collect, transmit, or share any personal data.
-
----
+QReamVault operates completely offline and does not collect, transmit, or share any personal data. [Privacy Policy](PRIVACY.md)
 
 ## License & Copyright
 
-Copyright © 2026 JamesHilton. All rights reserved. QReamVault is a trademark of JamesHilton.
+Copyright © 2026 James Hilton. All rights reserved. QReamVault is a trademark of James Hilton.
