@@ -58,7 +58,7 @@ QReamVault is available on the Microsoft Store:
 
 ### GitHub Releases
 
-Standalone Windows release packages (`.exe` + bundled `.NET 8` runtime files) are published here on the **[GitHub Releases](https://github.com/jrhilton/QReamVault/releases)** page.
+* Standalone Windows release packages (`.exe` + bundled `.NET 8` runtime files) are published here on the **[GitHub Releases](https://github.com/jrhilton/QReamVault/releases)** page.
 
 ## Running on Linux (via Wine)
 
@@ -74,10 +74,10 @@ For full step-by-step setup instructions, see **[Running QReamVault on Linux (Wi
 If you ever need to recover files without QReamVault's Windows app or Wine, these reference decoders are included in the repository:
 
 ### Python 3
-A [Python 3](python3/README.md) decoder using OpenCV to read sheets locally.
+* A [Python 3](python3/README.md) decoder using OpenCV to read sheets locally.
 
 ### HTML / JavaScript
-A [HTML5 / JavaScript](html+javascript/README.md) decoder using `zxing-wasm` to read sheets in a browser (note: check its README for local hosting/offline notes if your browser restricts `file://` WASM loads).
+* A [HTML5 / JavaScript](html+javascript/README.md) decoder using `zxing-wasm` to read sheets in a browser (note: check its README for local hosting/offline notes if your browser restricts `file://` WASM loads).
 
 ## Privacy
 
