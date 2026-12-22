@@ -69,6 +69,16 @@ While QReamVault is built for Windows (.NET 8 Windows Forms), it works well on L
 
 For full step-by-step setup instructions, see **[Running QReamVault on Linux (Wine)](linux/running-qreamvault-on-linux-wine.md)**.
 
+## Alternative Recovery Software (Cross-Platform)
+
+If you ever need to recover files without QReamVault's Windows app or Wine, these reference decoders are included in the repository:
+
+### Python 3
+A [Python 3](python3/README.md) decoder using OpenCV to read sheets locally.
+
+### HTML / JavaScript
+A [HTML5 / JavaScript](html+javascript/README.md) decoder using `zxing-wasm` to read sheets in a browser (note: check its README for local hosting/offline notes if your browser restricts `file://` WASM loads).
+
 ## Privacy
 
 QReamVault operates completely offline and does not collect, transmit, or share any personal data. [Privacy Policy](PRIVACY.md)
