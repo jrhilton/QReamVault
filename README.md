@@ -4,6 +4,8 @@
 
 Designed for long-term cold storage and peace of mind in a world of digital uncertainty, QReamVault runs completely offline with zero cloud accounts, subscriptions, or tracking.
 
+![Main menu](images/QReamVault.png)
+
 ---
 
 ## Features
