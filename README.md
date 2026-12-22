@@ -29,7 +29,11 @@ QReamVault is best suited for smaller files, e.g., text files, zip files, passwo
 | 180 (default) | 4,320 | 4.22 KB | 6 pages | 24 pages | 60 pages | 119 pages | 243 pages |
 | 220 | 5,280 | 5.16 KB | 5 pages | 20 pages | 49 pages | 97 pages | 199 pages |
 
-The page count above can be halved by printing double-sided (duplex). If you have a high quality printer and scanner you can also try printing two pages per side (eg., 4 pages per double-sided sheet) but make sure to test-scan a restored copy before relying on it for long-term storage. Although QR codes can technically hold more data the chunk size range supported by QReamVault was selected after extensive testing to ensure reliable recovery in real world situations.
+The page count above can be halved by printing double-sided (duplex). 
+
+If you have a high quality printer and scanner you can also try printing two pages per side (eg., 4 pages per double-sided sheet) but make sure to test-scan a restored copy before relying on it for long-term storage.
+
+Although QR codes can technically hold more data the chunk size range supported by QReamVault was selected after extensive testing to ensure reliable recovery in real world situations.
 
 ## Examples
 [Example 1 - test.txt](https://github.com/jrhilton/QReamVault/tree/main/examples/1)
