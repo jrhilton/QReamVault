@@ -20,6 +20,22 @@ Designed for long-term cold storage and peace of mind in a world of digital unce
 
 ---
 
+## Storage Capacity & Page Estimates
+QReamVault is best suited for smaller files, eg text files, zip files etc.
+
+Assumes the default **6 × 4 grid (24 QR codes per page)**. Chunk size is measured in raw binary bytes stored per QR code (before Base64 encoding and `Index/Total|` headers).
+
+> **Note:** Sizes below are based on the **compressed payload** (if GZip is enabled) plus the small binary header (~35 bytes + filename). Incompressible files like `.zip` or `.jpg` will match these numbers closely; plain text often shrinks significantly before being split into chunks.
+
+| Chunk Size (bytes) | Storage / Page (bytes) | Storage / Page (KB) | 25 KB | 100 KB | 250 KB | 500 KB | 1 MB |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | 2,400 | 2.34 KB | 11 pages | 43 pages | 107 pages | 214 pages | 437 pages |
+| 140 | 3,360 | 3.28 KB | 8 pages | 31 pages | 77 pages | 153 pages | 313 pages |
+| 180 (default) | 4,320 | 4.22 KB | 6 pages | 24 pages | 60 pages | 119 pages | 243 pages |
+| 220 | 5,280 | 5.16 KB | 5 pages | 20 pages | 49 pages | 97 pages | 199 pages |
+
+The page count above can be halved by printed double sided. If you have a high quality printer and scanner you can try printing two pages side (eg 4 pages per doubled sided print).
+
 ## Download & Installation
 
 ### Windows (Microsoft Store)
